@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Healthcare Chatbot</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            padding: 32px 14px;
+            font-family: Arial, sans-serif;
+            background: #f2f6fb;
+            color: #1f2937;
+        }
+        .chat-card {
+            max-width: 680px;
+            margin: 0 auto;
+            padding: 24px;
+            background: #fff;
+            border-radius: 14px;
+            box-shadow: 0 4px 18px rgba(0, 0, 0, .08);
+        }
+        h1 { margin-top: 0; color: #174a72; }
+        .notice {
+            padding: 10px 12px;
+            background: #fff7e6;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+        #messages {
+            min-height: 240px;
+            max-height: 420px;
+            overflow-y: auto;
+            margin: 18px 0;
+            padding: 14px;
+            background: #f7f9fc;
+            border-radius: 8px;
+            white-space: pre-wrap;
+            line-height: 1.5;
+        }
+        form { display: flex; gap: 8px; }
+        input {
+            flex: 1;
+            min-width: 0;
+            padding: 12px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 15px;
+        }
+        button {
+            padding: 12px 18px;
+            border: 0;
+            border-radius: 7px;
+            background: #1769aa;
+            color: white;
+            cursor: pointer;
+        }
+        button:disabled { opacity: .6; cursor: wait; }
+        @media (max-width: 480px) {
+            form { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <main class="chat-card">
+        <h1>Healthcare Chatbot</h1>
+        <p class="notice">
+            This demo provides general information only. It cannot diagnose,
+            recommend medicines, or handle emergencies.
+        </p>
+
+        <div id="messages" aria-live="polite">Bot: Hello! Ask me a general
+health-information question.</div>
+
+        <form id="chat-form">
+            <input
+                id="message"
+                type="text"
+                placeholder="Type your question..."
+                autocomplete="off"
+                required
+            >
+            <button id="send-button" type="submit">Send</button>
+        </form>
+    </main>
+
+    <script>
+        const form = document.getElementById("chat-form");
+        const input = document.getElementById("message");
+        const messages = document.getElementById("messages");
+        const sendButton = document.getElementById("send-button");
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+
+            const message = input.value.trim();
+            if (!message) return;
+
+            messages.textContent += "\n\nYou: " + message;
+            input.value = "";
+            sendButton.disabled = true;
+
+            try {
+                const response = await fetch("/chat", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({ message })
+                });
+
+                if (!response.ok) {
+                    throw new Error("The server returned an error.");
+                }
+
+                const data = await response.json();
+                messages.textContent += "\n\nBot: " + data.reply;
+            } catch (error) {
+                messages.textContent +=
+                    "\n\nBot: Sorry, something went wrong. Please try again.";
+            } finally {
+                sendButton.disabled = false;
+                input.focus();
+                messages.scrollTop = messages.scrollHeight;
+            }
+        });
+    </script>
+</body>
+</html>
